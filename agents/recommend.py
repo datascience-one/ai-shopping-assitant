@@ -129,7 +129,11 @@ def get_recommendation(user_query: str, top_products: list[dict]) -> str:
 
     try:
         if provider == "gemini":
-            return _call_gemini(prompt)
+            try:
+                return _call_gemini(prompt)
+            except Exception as e:
+                return f"[LLM temporarily unavailable: {e}] Showing top products based on search ranking only."
+            #return _call_gemini(prompt)
         elif provider == "openai":
             return _call_openai(prompt)
         elif provider == "anthropic":
@@ -145,20 +149,16 @@ def get_recommendation(user_query: str, top_products: list[dict]) -> str:
 def _call_gemini(prompt: str) -> str:
     """
     Calls the Google Gemini API and returns the response text.
-
-    TODO:
-        1. Install the SDK:       pip install google-genai
-        2. Import and call:
-               from google import genai
-               client = genai.Client(api_key=config.GEMINI_API_KEY)
-               response = client.models.generate_content(
-                   model="gemini-2.0-flash",
-                   contents=prompt
-               )
-               return response.text
     """
-    raise NotImplementedError("Gemini integration not yet implemented. See TODO in _call_gemini()")
+    from google import genai
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    response = client.models.generate_content(
+        model="gemini-3.8-flash",
+        contents=prompt,
+        config={"http_options": {"timeout": 15000}}
 
+    )
+    return response.text
 
 def _call_openai(prompt: str) -> str:
     """
@@ -195,3 +195,4 @@ def _call_anthropic(prompt: str) -> str:
                return message.content[0].text
     """
     raise NotImplementedError("Anthropic integration not yet implemented. See TODO in _call_anthropic()")
+430977

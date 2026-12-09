@@ -213,7 +213,7 @@ def query_chat_api(
     if category and category.strip():
         payload["category"] = category.strip()
 
-    response = requests.post(f"{base_url}/chat", json=payload, timeout=30.0)
+    response = requests.post(f"{base_url}/chat", json=payload, timeout=90.0)
     response.raise_for_status()
     return response.json()
 
@@ -349,7 +349,12 @@ def render_results(response_data: dict[str, Any]) -> None:
             f'<div class="recommendation-box">{recommendation}</div>',
             unsafe_allow_html=True,
         )
-
+    rating = st.feedback("thumbs", key=f"rating_{hash(recommendation)}")
+    if rating is not None:
+        st.session_state.setdefault("ratings", []).append(
+            {"recommendation": recommendation, "rating": rating}
+        )
+        st.toast("Thanks for your feedback!")
     st.markdown("### 🏆 Top Ranked Products")
     if not top_products:
         st.info("No product cards returned.")
@@ -504,6 +509,7 @@ def main() -> None:
 #   - Add an interactive rating widget (`st.feedback("thumbs")` or 1-5 stars)
 #     under each recommendation to capture intern/user evaluation data.
 #   - Store ratings for eval validation in `tests/test_evals.py`.
+
 # ─────────────────────────────────────────────────────────────────────────────
 
 
