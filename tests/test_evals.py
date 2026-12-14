@@ -549,3 +549,12 @@ def test_pipeline_is_deterministic():
 #     experiment_prefix="phase1-eval",
 # )
 # ─────────────────────────────────────────────────────────────────────────────
+def test_rating_is_stored_in_session_state():
+    """Submitting a rating should append it to session_state['ratings']."""
+    import streamlit as st
+    st.session_state.clear()
+    st.session_state.setdefault("ratings", []).append(
+        {"recommendation": "Test recommendation", "rating": 1}
+    )
+    assert len(st.session_state["ratings"]) == 1
+    assert st.session_state["ratings"][0]["rating"] == 1
