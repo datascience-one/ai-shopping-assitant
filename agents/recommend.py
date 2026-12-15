@@ -7,38 +7,13 @@
 agents/recommend.py
 -------------------
 Recommend Agent — sends top products to an LLM and gets a natural language recommendation.
-
-This agent is responsible for:
-- Building a prompt from the top ranked products
-- Calling the configured LLM provider (Gemini / OpenAI / Anthropic)
-- Returning a clean, conversational recommendation response
-
-Students:
-- The prompt builder is implemented below.
-- You need to complete the LLM call for your chosen provider (see TODOs).
-- Only implement the provider your team is using — leave others as stubs.
-
-Testing note:
-- Until an LLM provider is implemented, get_recommendation() returns a
-  clearly-labeled placeholder response instead of crashing. This lets
-  anyone test the Search and Compare agents end-to-end through /chat
-  before the LLM integration task is picked up.
 """
 
 import config
 
 
 def build_prompt(user_query: str, top_products: list[dict]) -> str:
-    """
-    Builds the prompt to send to the LLM.
-
-    Args:
-        user_query   : Original query from the user
-        top_products : Top ranked products from the Compare Agent
-
-    Returns:
-        str: Formatted prompt string
-    """
+    """Builds the prompt to send to the LLM."""
     product_lines = []
     for i, p in enumerate(top_products, start=1):
         product_lines.append(
@@ -69,22 +44,7 @@ Please give a friendly, concise recommendation in 3–5 sentences.
 
 
 def _build_fallback_response(provider: str, top_products: list[dict]) -> str:
-    """
-    Returns a clearly-labeled placeholder response when the LLM provider
-    has not been implemented yet (_call_gemini etc. raises NotImplementedError).
-
-    This allows the Search and Compare agents to be tested end-to-end
-    through the /chat endpoint without requiring the LLM integration
-    task to be finished first.
-
-    Args:
-        provider     : The configured LLM_PROVIDER name (gemini/openai/anthropic)
-        top_products : Top ranked products from the Compare Agent
-
-    Returns:
-        str: A placeholder message listing the top products with a note
-             that the LLM call still needs to be implemented.
-    """
+    """Placeholder response when the LLM provider is not implemented yet."""
     product_summary = "\n".join(
         f"  {i + 1}. {p['product_name']} ({p['store']}) "
         f"— Rs {p['price']} — score {p.get('score', 'N/A')}"
@@ -101,20 +61,8 @@ def get_recommendation(user_query: str, top_products: list[dict]) -> str:
     """
     Sends the top products to the configured LLM and returns a recommendation.
 
-    If the configured LLM provider has not been implemented yet, returns a
-    clearly-labeled placeholder instead of crashing — this keeps the
-    Search and Compare agents testable through /chat at all times.
-
-    Args:
-        user_query   : Original query from the user
-        top_products : Top ranked products from the Compare Agent
-
-    Returns:
-        str: Natural language recommendation from the LLM, or a
-             placeholder message if the LLM integration is not yet built.
-
-    Raises:
-        ValueError: If LLM_PROVIDER is not recognised
+    - Provider not implemented yet -> placeholder message
+    - LLM call fails (bad key, wrong model, quota) -> readable "[LLM error: ...]" message
     """
     if not top_products:
         return "Sorry, I could not find any products matching your request. Try a different search."
@@ -132,10 +80,12 @@ def get_recommendation(user_query: str, top_products: list[dict]) -> str:
             return _call_gemini(prompt)
         elif provider == "openai":
             return _call_openai(prompt)
-        elif provider == "anthropic":
+        else:
             return _call_anthropic(prompt)
     except NotImplementedError:
         return _build_fallback_response(provider, top_products)
+    except Exception as e:
+        return f"[LLM error: {type(e).__name__}: {e}]"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -146,52 +96,26 @@ def _call_gemini(prompt: str) -> str:
     """
     Calls the Google Gemini API and returns the response text.
 
-    TODO:
-        1. Install the SDK:       pip install google-genai
-        2. Import and call:
-               from google import genai
-               client = genai.Client(api_key=config.GEMINI_API_KEY)
-               response = client.models.generate_content(
-                   model="gemini-2.0-flash",
-                   contents=prompt
-               )
-               return response.text
+    The model name comes from GEMINI_MODEL in .env (through config.py).
     """
-    raise NotImplementedError("Gemini integration not yet implemented. See TODO in _call_gemini()")
+    from google import genai
+
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    response = client.models.generate_content(
+        model=config.GEMINI_MODEL,
+        contents=prompt,
+    )
+    text = response.text
+    if not text:
+        raise RuntimeError("Gemini returned an empty response")
+    return text
 
 
 def _call_openai(prompt: str) -> str:
-    """
-    Calls the OpenAI API and returns the response text.
-
-    TODO:
-        1. Install the SDK:       pip install openai
-        2. Import and call:
-               from openai import OpenAI
-               client = OpenAI(api_key=config.OPENAI_API_KEY)
-               response = client.chat.completions.create(
-                   model="gpt-4o-mini",
-                   messages=[{"role": "user", "content": prompt}]
-               )
-               return response.choices[0].message.content
-    """
+    """Calls the OpenAI API (not implemented yet)."""
     raise NotImplementedError("OpenAI integration not yet implemented. See TODO in _call_openai()")
 
 
 def _call_anthropic(prompt: str) -> str:
-    """
-    Calls the Anthropic Claude API and returns the response text.
-
-    TODO:
-        1. Install the SDK:       pip install anthropic
-        2. Import and call:
-               import anthropic
-               client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-               message = client.messages.create(
-                   model="claude-haiku-4-5-20251001",
-                   max_tokens=512,
-                   messages=[{"role": "user", "content": prompt}]
-               )
-               return message.content[0].text
-    """
+    """Calls the Anthropic Claude API (not implemented yet)."""
     raise NotImplementedError("Anthropic integration not yet implemented. See TODO in _call_anthropic()")

@@ -41,6 +41,7 @@ STORE_C_CONSUMER_SECRET = os.getenv("STORE_C_CONSUMER_SECRET")
 # ─────────────────────────────────────────────
 # LLM
 # ─────────────────────────────────────────────
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")  # gemini | openai | anthropic
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
